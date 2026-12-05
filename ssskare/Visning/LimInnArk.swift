@@ -86,6 +86,7 @@ struct LimInnArk: View {
                 set: { på in if på { utelatt.remove(d.id) } else { utelatt.insert(d.id) } }
             ))
             .font(.footnote)
+            .tint(Color.accentColor)
         }
         .padding(.vertical, 6)
     }

@@ -1,8 +1,10 @@
 import SwiftUI
+import UIKit
 import SsskareKit
 
 /// Hovedskjermen i 1.0: et blankt ark, klart til å skrive.
-/// Det Linda skriver lagres automatisk. Innliming går via forhåndsvisning.
+/// Det Linda skriver lagres automatisk mens hun skriver – det finnes ingen
+/// lagreknapp. Innliming går via forhåndsvisning.
 struct SkriveVisning: View {
     let repo: any DiktRepository
 
@@ -17,17 +19,19 @@ struct SkriveVisning: View {
             DiktTekstFelt(tekst: $tekst)
                 .id(arkNummer)
                 .ignoresSafeArea(.container, edges: .bottom)
+                .background(Color("Papir").ignoresSafeArea())
+                .toolbarBackground(Color("Papir"), for: .navigationBar)
                 .onChange(of: tekst) { _, ny in autolagre(ny) }
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         Button("Dikt", systemImage: "books.vertical") { visListe = true }
                     }
                     ToolbarItemGroup(placement: .topBarTrailing) {
-                        PasteButton(payloadType: String.self) { verdier in
-                            guard let første = verdier.first else { return }
-                            innlimt = Innlimt(resultat: LimInn.tolk(første))
-                        }
-                        .labelStyle(.iconOnly)
+                        // Vanlig knapp i stedet for PasteButton: den systemfylte
+                        // PasteButton stakk seg for mye ut. iOS spør om lov første
+                        // gang; velg «Tillat» under Innstillinger → Apper → ssskare
+                        // → «Lim inn fra andre apper» for å slippe spørsmålet.
+                        Button("Lim inn", systemImage: "doc.on.clipboard") { limInn() }
                         Button("Nytt ark", systemImage: "square.and.pencil") { nyttArk() }
                             .disabled(tekst.isEmpty && diktId == nil)
                     }
@@ -55,6 +59,11 @@ struct SkriveVisning: View {
             // TODO: vis en rolig feilmelding. Teksten står fortsatt på skjermen.
             print("Autolagring feilet: \(error)")
         }
+    }
+
+    private func limInn() {
+        guard let tekst = UIPasteboard.general.string, !tekst.isEmpty else { return }
+        innlimt = Innlimt(resultat: LimInn.tolk(tekst))
     }
 
     private func nyttArk() {

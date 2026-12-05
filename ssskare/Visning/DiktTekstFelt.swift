@@ -14,6 +14,8 @@ struct DiktTekstFelt: UIViewRepresentable {
         let felt = UITextView()
         felt.delegate = context.coordinator
         felt.backgroundColor = .clear
+        felt.textColor = UIColor(named: "Blekk") ?? .label
+        felt.tintColor = UIColor(named: "AccentColor") // markøren
         felt.autocapitalizationType = .none
         felt.smartQuotesType = smartTegnsetting ? .yes : .no
         felt.smartDashesType = smartTegnsetting ? .yes : .no
