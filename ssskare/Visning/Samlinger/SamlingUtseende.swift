@@ -57,6 +57,7 @@ struct SamlingUtseende: View {
                     Picker("Plassering", selection: stilTekst(\.justering, standard: "venstre")) {
                         Text("Venstre").tag("venstre")
                         Text("Midtstilt").tag("midt")
+                        Text("Høyre").tag("hoyre")
                     }
                     .pickerStyle(.segmented)
                 }

@@ -41,11 +41,11 @@ struct DiktSide: View {
     var body: some View {
         let papir = stil.bakgrunnsfarge ?? Stilvalg.papirfarger[0].id
         let blekk = Color(hex: stil.tekstfarge ?? Stilvalg.tekstfarge(påPapir: papir)) ?? .primary
-        let midt = stil.justering == "midt"
+        let (horisontal, tekstJustering, ramme) = Self.plassering(stil.justering)
         let linjer = dikt.tekst.split(separator: "\n", omittingEmptySubsequences: false).count
-        ZStack(alignment: midt ? .center : .leading) {
+        ZStack(alignment: ramme) {
             Color(hex: papir) ?? Color("Papir")
-            VStack(alignment: midt ? .center : .leading, spacing: 18 * skala) {
+            VStack(alignment: horisontal, spacing: 18 * skala) {
                 if let tittel = dikt.tittel {
                     Text(tittel)
                         .font(Typografi.font(stil.font, størrelse: CGFloat(stil.storrelse ?? 19) * 0.8 * skala))
@@ -55,13 +55,24 @@ struct DiktSide: View {
                 Text(dikt.tekst)
                     .font(Typografi.font(stil.font, størrelse: CGFloat(stil.storrelse ?? 19) * skala))
                     .lineSpacing(CGFloat(stil.linjeavstand ?? 7) * skala)
-                    .multilineTextAlignment(midt ? .center : .leading)
+                    .multilineTextAlignment(tekstJustering)
                     .lineLimit(linjer)
                     .minimumScaleFactor(0.3)
             }
             .foregroundStyle(blekk)
-            .frame(maxWidth: .infinity, alignment: midt ? .center : .leading)
+            .frame(maxWidth: .infinity, alignment: ramme)
             .padding(CGFloat(stil.marger ?? 32) * skala)
+        }
+    }
+}
+
+extension DiktSide {
+    /// "venstre" (standard), "midt" eller "hoyre".
+    static func plassering(_ justering: String?) -> (HorizontalAlignment, TextAlignment, Alignment) {
+        switch justering {
+        case "midt": (.center, .center, .center)
+        case "hoyre": (.trailing, .trailing, .trailing)
+        default: (.leading, .leading, .leading)
         }
     }
 }
