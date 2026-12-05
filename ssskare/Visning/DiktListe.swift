@@ -16,7 +16,7 @@ struct DiktListe: View {
                     Button { velg(d) } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(d.tittel ?? førsteLinje(d.tekst))
-                                .font(.system(.body, design: .serif))
+                                .font(Typografi.diktListe)
                                 .lineLimit(1)
                             Text(d.opprettet, format: .dateTime.day().month().year())
                                 .font(.caption)

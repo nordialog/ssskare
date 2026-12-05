@@ -74,7 +74,8 @@ struct LimInnArk: View {
         return VStack(alignment: .leading, spacing: 8) {
             if let tittel = d.tittel { Text(tittel).font(.headline) }
             Text(d.tekst)
-                .font(.system(.body, design: .serif))
+                .font(Typografi.dikt)
+                .lineSpacing(Typografi.linjeavstand)
                 .opacity(med ? 1 : 0.35)
             if duplikater.contains(d.id) {
                 Text("Ser ut som et dikt du har fra før – behold begge?")
