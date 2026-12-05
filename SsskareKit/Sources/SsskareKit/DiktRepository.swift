@@ -32,6 +32,25 @@ public protocol DiktRepository: AnyObject {
     /// Alle tagger i bruk (ikke i papirkurven), mest brukte først.
     func alleTagger() throws -> [String]
 
+    // Samlinger («bøker»). Rekkefølgen er listen `SamlingData.dikt`.
+    /// Alle samlinger, eldste først.
+    func alleSamlinger() throws -> [SamlingData]
+    func hentSamling(id: UUID) throws -> SamlingData?
+    @discardableResult
+    func opprettSamling(navn: String, nå: Date) throws -> UUID
+    /// Oppdaterer navn, undertittel, beskrivelse og omslag (ikke diktene).
+    func oppdaterSamling(_ samling: SamlingData) throws
+    /// Sletter samlingen. Diktene i den blir liggende.
+    func slettSamling(id: UUID) throws
+    /// Legger diktet sist i samlingen (gjør ingenting hvis det ligger der fra før).
+    func leggTil(diktId: UUID, iSamling samlingId: UUID) throws
+    func fjern(diktId: UUID, fraSamling samlingId: UUID) throws
+    /// Ny rekkefølge (dra og slipp). Ukjente id-er ignoreres.
+    func settRekkefølge(samlingId: UUID, dikt: [UUID]) throws
+    /// Samlingens utseende, som diktene i den arver. nil = standard.
+    func stil(forSamling samlingId: UUID) throws -> StilData?
+    func settStil(_ stil: StilData, forSamling samlingId: UUID) throws
+
     /// Lagrer godkjente dikt fra innliming eller import. Samlinger opprettes ved behov.
     @discardableResult
     func lagre(_ dikt: [ImportDikt], nå: Date) throws -> [UUID]
@@ -108,6 +127,52 @@ public final class MinneDiktRepository: DiktRepository {
 
     public func alleTagger() throws -> [String] {
         Tagger.mestBrukte(dikt.values.filter { !$0.slettet }.map(\.tagger))
+    }
+
+    public func alleSamlinger() throws -> [SamlingData] {
+        samlinger.values.sorted { ($0.opprettet, $0.id.uuidString) < ($1.opprettet, $1.id.uuidString) }
+    }
+
+    public func hentSamling(id: UUID) throws -> SamlingData? { samlinger[id] }
+
+    public func opprettSamling(navn: String, nå: Date) throws -> UUID {
+        let s = SamlingData(navn: navn.trimmingCharacters(in: .whitespacesAndNewlines), opprettet: nå)
+        samlinger[s.id] = s
+        return s.id
+    }
+
+    public func oppdaterSamling(_ ny: SamlingData) throws {
+        guard var s = samlinger[ny.id] else { return }
+        s.navn = ny.navn; s.undertittel = ny.undertittel; s.beskrivelse = ny.beskrivelse; s.omslag = ny.omslag
+        samlinger[ny.id] = s
+    }
+
+    public func slettSamling(id: UUID) throws { samlinger[id] = nil }
+
+    public func leggTil(diktId: UUID, iSamling samlingId: UUID) throws {
+        guard dikt[diktId] != nil, var s = samlinger[samlingId], !s.dikt.contains(diktId) else { return }
+        s.dikt.append(diktId)
+        samlinger[samlingId] = s
+    }
+
+    public func fjern(diktId: UUID, fraSamling samlingId: UUID) throws {
+        samlinger[samlingId]?.dikt.removeAll { $0 == diktId }
+    }
+
+    public func settRekkefølge(samlingId: UUID, dikt ider: [UUID]) throws {
+        guard var s = samlinger[samlingId] else { return }
+        s.dikt = Rekkefølge.ny(gammel: s.dikt, ønsket: ider)
+        samlinger[samlingId] = s
+    }
+
+    public func stil(forSamling samlingId: UUID) throws -> StilData? {
+        samlinger[samlingId]?.stilId.flatMap { stiler[$0] }
+    }
+
+    public func settStil(_ stil: StilData, forSamling samlingId: UUID) throws {
+        guard samlinger[samlingId] != nil else { return }
+        stiler[stil.id] = stil
+        samlinger[samlingId]?.stilId = stil.id
     }
 
     public func lagre(_ nye: [ImportDikt], nå: Date) throws -> [UUID] {

@@ -53,4 +53,36 @@ enum Typografi {
             .paragraphStyle: avsnitt
         ]
     }
+
+    // MARK: Samlingens stil
+
+    /// Font for en stil-nøkkel fra `Stilvalg.fonter`.
+    static func font(_ nøkkel: String?, størrelse: CGFloat) -> Font {
+        switch nøkkel {
+        case "jost":
+            return UIFont(name: diktFontHalvfet, size: størrelse) != nil
+                ? .custom(diktFontHalvfet, fixedSize: størrelse) : .system(size: størrelse)
+        case "serif":
+            return .system(size: størrelse, design: .serif)
+        case "system":
+            return .system(size: størrelse)
+        default:
+            return UIFont(name: diktFont, size: størrelse) != nil
+                ? .custom(diktFont, fixedSize: størrelse) : .system(size: størrelse, weight: .light)
+        }
+    }
+
+    /// Luftig tittel for samlinger og omslag (små bokstaver, ca. 0,32 em sperring).
+    static func omslagTittel(størrelse: CGFloat) -> Font {
+        UIFont(name: diktFont, size: størrelse) != nil
+            ? .custom(diktFont, fixedSize: størrelse) : .system(size: størrelse, weight: .light)
+    }
+}
+
+extension Color {
+    /// "#RRGGBB" → Color. nil hvis teksten ikke er en farge.
+    init?(hex: String?) {
+        guard let (r, g, b) = Stilvalg.rgb(hex) else { return nil }
+        self.init(red: r, green: g, blue: b)
+    }
 }

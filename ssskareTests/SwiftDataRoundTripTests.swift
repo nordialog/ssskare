@@ -65,4 +65,39 @@ struct SwiftDataRoundTripTests {
         let d = try #require(try ny.hentDikt(id: id))
         #expect(d.favoritt && d.status == .ferdig && d.tittel == "Sola" && d.tagger == ["hav", "natt"])
     }
+
+    @Test("Samling med rekkefølge, stil og omslag i SwiftData og backup")
+    func samlinger() throws {
+        let container = try Lagring.minneContainer()
+        let repo = SwiftDataDiktRepository(context: container.mainContext)
+        let t0 = Date(timeIntervalSince1970: 0)
+        let a = try repo.opprettDikt(tekst: "a", kilde: .skrevet, nå: t0)
+        let b = try repo.opprettDikt(tekst: "b", kilde: .skrevet, nå: t0)
+        let c = try repo.opprettDikt(tekst: "c", kilde: .skrevet, nå: t0)
+        let s = try repo.opprettSamling(navn: "Oppvekst & sånt", nå: t0)
+        for id in [a, b, c, a] { try repo.leggTil(diktId: id, iSamling: s) }
+        try repo.settRekkefølge(samlingId: s, dikt: [c, a, b])
+        try repo.fjern(diktId: a, fraSamling: s)
+        var data = try #require(try repo.hentSamling(id: s))
+        data.omslag = OmslagData(tittel: "Oppvekst", farge: "#B9C0B5")
+        try repo.oppdaterSamling(data)
+        var stil = Stilvalg.standard
+        stil.id = UUID()
+        stil.font = "serif"
+        try repo.settStil(stil, forSamling: s)
+        #expect(try repo.hentSamling(id: s)?.dikt == [c, b])
+
+        let backup = try BackupKoder.les(try BackupKoder.skriv(try repo.eksporterBackup(nå: t0)))
+        let nyContainer = try Lagring.minneContainer()
+        let ny = SwiftDataDiktRepository(context: nyContainer.mainContext)
+        try ny.gjenopprett(backup)
+        let tilbake = try #require(try ny.hentSamling(id: s))
+        #expect(tilbake.dikt == [c, b])
+        #expect(tilbake.omslag?.farge == "#B9C0B5")
+        #expect(try ny.stil(forSamling: s)?.font == "serif")
+
+        try ny.slettSamling(id: s)
+        #expect(try ny.alleSamlinger().isEmpty)
+        #expect(try ny.alleDikt(inkludertSlettede: false).count == 3)
+    }
 }

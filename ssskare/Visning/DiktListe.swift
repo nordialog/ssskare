@@ -15,6 +15,10 @@ struct DiktListe: View {
     @State private var alleTagger: [String] = []
     @State private var visPapirkurv = false
     @State private var detaljer: DiktData?
+    @State private var leggISamling: DiktData?
+    @State private var samlinger: [SamlingData] = []
+    @State private var visNySamling = false
+    @State private var nyttNavn = ""
 
     private var synlige: [DiktData] {
         filter.bruk(på: alle.filter { $0.slettet == visPapirkurv && !$0.tekst.isEmpty })
@@ -26,8 +30,32 @@ struct DiktListe: View {
                 if harValgtFilter && !visPapirkurv {
                     aktivtFilter
                 }
-                ForEach(synlige) { d in
-                    rad(d)
+                if !visPapirkurv && !filter.erAktivt && !samlinger.isEmpty {
+                    Section("Samlinger") {
+                        ForEach(samlinger) { s in
+                            NavigationLink(value: SamlingRute(id: s.id)) {
+                                HStack(spacing: 12) {
+                                    Ark(papirformat: "A5") { OmslagSide(samling: s, skala: 0.12) }
+                                        .frame(height: 34)
+                                    Text(s.navn.lowercased())
+                                        .font(Typografi.omslagTittel(størrelse: 16))
+                                        .tracking(16 * 0.2)
+                                    Spacer()
+                                    Text("\(s.dikt.count)")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .listRowBackground(Color.clear)
+                        }
+                    }
+                }
+                Section {
+                    ForEach(synlige) { d in
+                        rad(d)
+                    }
+                } header: {
+                    if !visPapirkurv && !filter.erAktivt && !samlinger.isEmpty { Text("Alle dikt") }
                 }
             }
             .listStyle(.plain)
@@ -52,6 +80,24 @@ struct DiktListe: View {
             }
             .sheet(item: $detaljer) { d in
                 DiktDetaljer(repo: repo, diktId: d.id) { last() }
+            }
+            .sheet(item: $leggISamling, onDismiss: last) { d in
+                VelgSamlinger(repo: repo, diktId: d.id)
+            }
+            .navigationDestination(for: SamlingRute.self) { rute in
+                SamlingVisning(repo: repo, samlingId: rute.id, velg: velg)
+                    .onDisappear(perform: last)
+            }
+            .alert("Ny samling", isPresented: $visNySamling) {
+                TextField("Navn, f.eks. Oppvekst & sånt", text: $nyttNavn)
+                Button("Avbryt", role: .cancel) { nyttNavn = "" }
+                Button("Lag") {
+                    if !nyttNavn.trimmingCharacters(in: .whitespaces).isEmpty {
+                        _ = try? repo.opprettSamling(navn: nyttNavn, nå: .now)
+                    }
+                    nyttNavn = ""
+                    last()
+                }
             }
         }
         .onAppear(perform: last)
@@ -110,6 +156,7 @@ struct DiktListe: View {
             } else {
                 Button("Åpne", systemImage: "square.and.pencil") { velg(d) }
                 Button("Om diktet …", systemImage: "tag") { detaljer = d }
+                Button("Legg i samling …", systemImage: "book.closed") { leggISamling = d }
                 Button(d.favoritt ? "Fjern favoritt" : "Favoritt",
                        systemImage: d.favoritt ? "star.slash" : "star") {
                     endre { try repo.settFavoritt(id: d.id, !d.favoritt) }
@@ -171,6 +218,7 @@ struct DiktListe: View {
                 .pickerStyle(.menu)
             }
             Divider()
+            Button("Ny samling …", systemImage: "book.closed") { visNySamling = true }
             Button(visPapirkurv ? "Vis dikt" : "Papirkurv",
                    systemImage: visPapirkurv ? "text.alignleft" : "trash") {
                 visPapirkurv.toggle()
@@ -191,6 +239,7 @@ struct DiktListe: View {
     private func last() {
         alle = (try? repo.alleDikt(inkludertSlettede: true)) ?? []
         alleTagger = (try? repo.alleTagger()) ?? []
+        samlinger = (try? repo.alleSamlinger()) ?? []
     }
 
     private func undertekst(_ d: DiktData) -> String {
@@ -202,4 +251,9 @@ struct DiktListe: View {
         tekst.split(separator: "\n").first { !$0.allSatisfy(\.isWhitespace) }
             .map { $0.trimmingCharacters(in: .whitespaces) } ?? "Uten tekst"
     }
+}
+
+/// Navigasjonsmål for en samling.
+struct SamlingRute: Hashable {
+    let id: UUID
 }

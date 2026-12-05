@@ -104,6 +104,83 @@ final class SwiftDataDiktRepository: DiktRepository {
         return ider
     }
 
+    // MARK: - Samlinger
+
+    func alleSamlinger() throws -> [SamlingData] {
+        try context.fetch(FetchDescriptor<Samling>(sortBy: [SortDescriptor(\.opprettet)])).map(\.data)
+    }
+
+    func hentSamling(id: UUID) throws -> SamlingData? {
+        try finn(Samling.self, id: id)?.data
+    }
+
+    func opprettSamling(navn: String, nå: Date) throws -> UUID {
+        let samling = Samling(navn: navn.trimmingCharacters(in: .whitespacesAndNewlines), opprettet: nå)
+        context.insert(samling)
+        try context.save()
+        return samling.id
+    }
+
+    func oppdaterSamling(_ data: SamlingData) throws {
+        guard let samling = try finn(Samling.self, id: data.id) else { return }
+        samling.navn = data.navn
+        samling.undertittel = data.undertittel
+        samling.beskrivelse = data.beskrivelse
+        samling.omslagTittel = data.omslag?.tittel
+        samling.omslagFarge = data.omslag?.farge
+        try context.save()
+    }
+
+    func slettSamling(id: UUID) throws {
+        guard let samling = try finn(Samling.self, id: id) else { return }
+        context.delete(samling) // plasseringene slettes med (cascade), diktene blir liggende
+        try context.save()
+    }
+
+    func leggTil(diktId: UUID, iSamling samlingId: UUID) throws {
+        guard let samling = try finn(Samling.self, id: samlingId), let dikt = try finnDikt(diktId) else { return }
+        let plasseringer = samling.plasseringer ?? []
+        guard !plasseringer.contains(where: { $0.dikt?.id == diktId }) else { return }
+        let neste = (plasseringer.map(\.posisjon).max() ?? 0) + 1
+        context.insert(Plassering(samling: samling, dikt: dikt, posisjon: neste))
+        try context.save()
+    }
+
+    func fjern(diktId: UUID, fraSamling samlingId: UUID) throws {
+        guard let samling = try finn(Samling.self, id: samlingId) else { return }
+        for p in samling.plasseringer ?? [] where p.dikt?.id == diktId {
+            context.delete(p)
+        }
+        try context.save()
+    }
+
+    func settRekkefølge(samlingId: UUID, dikt ider: [UUID]) throws {
+        guard let samling = try finn(Samling.self, id: samlingId) else { return }
+        let plasseringer = (samling.plasseringer ?? []).sorted { $0.posisjon < $1.posisjon }
+        let gammel = plasseringer.compactMap { $0.dikt?.id }
+        let ny = Rekkefølge.ny(gammel: gammel, ønsket: ider)
+        for p in plasseringer {
+            if let id = p.dikt?.id, let i = ny.firstIndex(of: id) { p.posisjon = Double(i + 1) }
+        }
+        try context.save()
+    }
+
+    func stil(forSamling samlingId: UUID) throws -> StilData? {
+        try finn(Samling.self, id: samlingId)?.stil?.data
+    }
+
+    func settStil(_ data: StilData, forSamling samlingId: UUID) throws {
+        guard let samling = try finn(Samling.self, id: samlingId) else { return }
+        let stil = try finn(Stil.self, id: data.id) ?? {
+            let ny = Stil(id: data.id, navn: data.navn)
+            self.context.insert(ny)
+            return ny
+        }()
+        stil.oppdater(fra: data)
+        samling.stil = stil
+        try context.save()
+    }
+
     // MARK: - Backup
 
     func eksporterBackup(nå: Date) throws -> Backup {
@@ -116,15 +193,7 @@ final class SwiftDataDiktRepository: DiktRepository {
     func gjenopprett(_ backup: Backup) throws {
         for s in backup.stiler {
             let stil = try finn(Stil.self, id: s.id) ?? { let n = Stil(id: s.id, navn: s.navn); self.context.insert(n); return n }()
-            stil.navn = s.navn
-            stil.font = s.font
-            stil.storrelse = s.storrelse
-            stil.linjeavstand = s.linjeavstand
-            stil.justering = s.justering
-            stil.tekstfarge = s.tekstfarge
-            stil.bakgrunnsfarge = s.bakgrunnsfarge
-            stil.papirformat = s.papirformat
-            stil.marger = s.marger
+            stil.oppdater(fra: s)
         }
 
         for d in backup.dikt {
@@ -239,6 +308,18 @@ extension Samling {
 }
 
 extension Stil {
+    func oppdater(fra s: StilData) {
+        navn = s.navn
+        font = s.font
+        storrelse = s.storrelse
+        linjeavstand = s.linjeavstand
+        justering = s.justering
+        tekstfarge = s.tekstfarge
+        bakgrunnsfarge = s.bakgrunnsfarge
+        papirformat = s.papirformat
+        marger = s.marger
+    }
+
     var data: StilData {
         StilData(id: id, navn: navn, font: font, storrelse: storrelse, linjeavstand: linjeavstand,
                  justering: justering, tekstfarge: tekstfarge, bakgrunnsfarge: bakgrunnsfarge,
