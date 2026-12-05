@@ -34,6 +34,7 @@
     },
     { "kind": "folder", "path": "ssskareTests", "target-membership": [ "ssskareTests" ] },
     { "kind": "folder", "path": "ssskareUITests", "target-membership": [ "ssskareUITests" ] },
+    { "kind": "group", "name": "Frameworks" },
     {
       "kind": "group",
       "name": "Products",
@@ -54,6 +55,13 @@
         "compile-sources",
         "frameworks",
         "resources",
+      ],
+      "package-product-members": [
+        {
+          "package": "SsskareKit",
+          "product-name": "SsskareKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
