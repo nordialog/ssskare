@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import SsskareKit
 
 /// Tidslinje, nyeste først, med søk og filter (favoritter, tagg, status).
