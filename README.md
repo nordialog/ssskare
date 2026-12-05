@@ -13,7 +13,7 @@ Hele planen ligger i Claude Doc-en «Skipp Skipp Skare – appplan».
 | Mappe | Innhold |
 |---|---|
 | `SsskareKit/` | Swift Package med logikken som kan testes uten app: oppdeling på `§§§`, JSON-import, backupformatet `ssskare-backup`, repository-protokollen og round-trip-testene. Bare Foundation. |
-| `ssskare/` | Appens egne filer: SwiftData-modellene (`Modeller/`), SwiftData-repositoryet (`Repository/`), oppsett av lagring og iCloud (`Oppstart/`), en enkel skrivevisning og typografien (`Visning/`, Jost Light i `Fonter/`) og app-ikonet. |
+| `ssskare/` | Appens egne filer: SwiftData-modellene (`Modeller/`), SwiftData-repositoryet (`Repository/`), oppsett av lagring og iCloud (`Oppstart/`), en enkel skrivevisning og typografien (`Visning/`; diktene bruker systemfonten, Jost i `Fonter/` brukes på omslag og som valg) og app-ikonet. |
 | `ssskareTests/` | Round-trip-test gjennom ekte SwiftData. |
 | `Design/ikon/` | Ikonet som vektor (SVG), lagene til Icon Composer og en forhåndsvisning. |
 

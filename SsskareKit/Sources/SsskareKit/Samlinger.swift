@@ -40,10 +40,12 @@ public enum Stilvalg {
     }
 
     public static let fonter: [Valg] = [
+        .init(id: "system", navn: "System (SF)"),
+        .init(id: "system-lett", navn: "System lett"),
+        .init(id: "helvetica", navn: "Helvetica Neue"),
         .init(id: "jost-light", navn: "Jost lett"),
         .init(id: "jost", navn: "Jost"),
-        .init(id: "serif", navn: "Serif"),
-        .init(id: "system", navn: "System")
+        .init(id: "serif", navn: "Serif")
     ]
 
     public static let papirformater: [Valg] = [
@@ -70,7 +72,7 @@ public enum Stilvalg {
     ]
 
     public static let standard = StilData(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!,
-                                          navn: "Standard", font: "jost-light", storrelse: 19,
+                                          navn: "Standard", font: "system", storrelse: 19,
                                           linjeavstand: 7, justering: "venstre", tekstfarge: nil,
                                           bakgrunnsfarge: "#F6F5F1", papirformat: "A5", marger: 32)
 

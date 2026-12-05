@@ -45,7 +45,7 @@ struct SamlingUtseende: View {
                 }
 
                 Section("Diktene") {
-                    Picker("Skrift", selection: stilTekst(\.font, standard: "jost-light")) {
+                    Picker("Skrift", selection: stilTekst(\.font, standard: "system")) {
                         ForEach(Stilvalg.fonter) { Text($0.navn).tag($0.id) }
                     }
                     LabeledContent("Størrelse") {

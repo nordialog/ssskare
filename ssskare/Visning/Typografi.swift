@@ -3,44 +3,31 @@ import UIKit
 
 /// All typografi for diktene på ett sted, så den senere kan bli et valg per samling (Stil).
 ///
-/// Standard er Jost Light – en luftig grotesk (Linda liker groteske fonter, og Jost
-/// er også logo-fonten). Fontfilene ligger i `Fonter/` og er registrert under
-/// UIAppFonts i Info.plist. Lisens: SIL Open Font License (Fonter/Jost-OFL.txt).
-/// Mangler fonten, brukes systemets grotesk (SF) i lett vekt.
+/// Standard er systemfonten (SF Pro, Regular) – en nøytral grotesk i familie med
+/// Helvetica og Arial, og ingenting å installere. Jost (logo-fonten) ligger i
+/// `Fonter/` og kan velges i samlingenes utseende. Lisens: Fonter/Jost-OFL.txt.
 enum Typografi {
 
-    /// PostScript-navn på fontene i Fonter/.
-    static let diktFont = "JostRoman-Light"
-    static let diktFontHalvfet = "JostRoman-Regular"
+    /// PostScript-navn på fontene i Fonter/ (brukes for logo, omslag og som valg).
+    static let jostLett = "JostRoman-Light"
+    static let jost = "JostRoman-Regular"
 
-    static let diktStorrelse: CGFloat = 21
+    static let diktStorrelse: CGFloat = 19
     /// Ekstra luft mellom linjene, i punkter.
     static let linjeavstand: CGFloat = 7
 
     // MARK: SwiftUI
 
     /// Til lesevisning, lister og forhåndsvisning. Skalerer med Dynamisk tekst.
-    static var dikt: Font {
-        if UIFont(name: diktFont, size: diktStorrelse) != nil {
-            return .custom(diktFont, size: diktStorrelse, relativeTo: .body)
-        }
-        return .system(size: diktStorrelse, weight: .light)
-    }
+    static var dikt: Font { .system(size: diktStorrelse, weight: .regular) }
 
     /// Mindre variant, f.eks. første linje i listen.
-    static var diktListe: Font {
-        if UIFont(name: diktFont, size: 17) != nil {
-            return .custom(diktFont, size: 17, relativeTo: .body)
-        }
-        return .system(size: 17, weight: .light)
-    }
+    static var diktListe: Font { .system(size: 17, weight: .regular) }
 
     // MARK: UIKit (skrivefeltet)
 
     static var diktUIFont: UIFont {
-        let basis = UIFont(name: diktFont, size: diktStorrelse)
-            ?? .systemFont(ofSize: diktStorrelse, weight: .light)
-        return UIFontMetrics(forTextStyle: .body).scaledFont(for: basis)
+        UIFontMetrics(forTextStyle: .body).scaledFont(for: .systemFont(ofSize: diktStorrelse, weight: .regular))
     }
 
     /// Attributter for tekst i skrivefeltet: font, blekkfarge og linjeavstand.
@@ -59,23 +46,27 @@ enum Typografi {
     /// Font for en stil-nøkkel fra `Stilvalg.fonter`.
     static func font(_ nøkkel: String?, størrelse: CGFloat) -> Font {
         switch nøkkel {
+        case "helvetica":
+            return .custom("HelveticaNeue", fixedSize: størrelse)
+        case "jost-light":
+            return UIFont(name: jostLett, size: størrelse) != nil
+                ? .custom(jostLett, fixedSize: størrelse) : .system(size: størrelse, weight: .light)
         case "jost":
-            return UIFont(name: diktFontHalvfet, size: størrelse) != nil
-                ? .custom(diktFontHalvfet, fixedSize: størrelse) : .system(size: størrelse)
+            return UIFont(name: jost, size: størrelse) != nil
+                ? .custom(jost, fixedSize: størrelse) : .system(size: størrelse)
         case "serif":
             return .system(size: størrelse, design: .serif)
-        case "system":
+        case "system-lett":
+            return .system(size: størrelse, weight: .light)
+        default: // "system"
             return .system(size: størrelse)
-        default:
-            return UIFont(name: diktFont, size: størrelse) != nil
-                ? .custom(diktFont, fixedSize: størrelse) : .system(size: størrelse, weight: .light)
         }
     }
 
-    /// Luftig tittel for samlinger og omslag (små bokstaver, ca. 0,32 em sperring).
+    /// Luftig tittel for samlinger og omslag (Jost, små bokstaver, ca. 0,32 em sperring).
     static func omslagTittel(størrelse: CGFloat) -> Font {
-        UIFont(name: diktFont, size: størrelse) != nil
-            ? .custom(diktFont, fixedSize: størrelse) : .system(size: størrelse, weight: .light)
+        UIFont(name: jostLett, size: størrelse) != nil
+            ? .custom(jostLett, fixedSize: størrelse) : .system(size: størrelse, weight: .light)
     }
 }
 
