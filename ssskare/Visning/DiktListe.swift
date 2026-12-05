@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 import SsskareKit
 
@@ -244,6 +245,7 @@ struct DiktListe: View {
             Divider()
             Button("Ny samling …", systemImage: "book.closed") { visNySamling = true }
             Divider()
+            Button("Lim inn som nye dikt …", systemImage: "doc.on.clipboard") { limInn() }
             Button("Importer fra Filer …", systemImage: "square.and.arrow.down") { visImport = true }
             Button("Eksporter alt (backup) …", systemImage: "externaldrive") { lagBackup() }
             Button(visPapirkurv ? "Vis dikt" : "Papirkurv",
@@ -257,6 +259,13 @@ struct DiktListe: View {
     }
 
     // MARK: Hjelpere
+
+    /// Leser utklippstavlen (deler på §§§ eller tolker JSON) og viser forhåndsvisning.
+    /// iOS spør om lov første gang; «Tillat» under Innstillinger → Apper → ssskare.
+    private func limInn() {
+        guard let tekst = UIPasteboard.general.string, !tekst.isEmpty else { return }
+        importert = InnlestResultat(resultat: LimInn.tolk(tekst))
+    }
 
     private func lagBackup() {
         do {

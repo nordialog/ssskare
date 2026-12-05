@@ -28,13 +28,11 @@ struct SkriveVisning: View {
                         Button("Dikt", systemImage: "books.vertical") { visListe = true }
                     }
                     ToolbarItemGroup(placement: .topBarTrailing) {
-                        // Vanlig knapp i stedet for PasteButton: den systemfylte
-                        // PasteButton stakk seg for mye ut. iOS spør om lov første
-                        // gang; velg «Tillat» under Innstillinger → Apper → ssskare
-                        // → «Lim inn fra andre apper» for å slippe spørsmålet.
-                        Button("Om diktet", systemImage: "tag") { visDetaljer = true }
-                            .disabled(diktId == nil)
-                        Button("Lim inn", systemImage: "doc.on.clipboard") { limInn() }
+                        // Blankt ark: bare blyanten. Taggknappen vises når diktet finnes.
+                        // «Lim inn som nye dikt …» ligger i menyen i dikt-listen.
+                        if diktId != nil {
+                            Button("Om diktet", systemImage: "tag") { visDetaljer = true }
+                        }
                         Button("Nytt ark", systemImage: "square.and.pencil") { nyttArk() }
                             .disabled(tekst.isEmpty && diktId == nil)
                     }
@@ -69,11 +67,6 @@ struct SkriveVisning: View {
             // TODO: vis en rolig feilmelding. Teksten står fortsatt på skjermen.
             print("Autolagring feilet: \(error)")
         }
-    }
-
-    private func limInn() {
-        guard let tekst = UIPasteboard.general.string, !tekst.isEmpty else { return }
-        innlimt = InnlestResultat(resultat: LimInn.tolk(tekst))
     }
 
     /// Etter «Om diktet» (f.eks. gjenopprettet versjon): hent teksten på nytt.
