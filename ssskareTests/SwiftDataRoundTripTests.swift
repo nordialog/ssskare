@@ -100,4 +100,18 @@ struct SwiftDataRoundTripTests {
         #expect(try ny.alleSamlinger().isEmpty)
         #expect(try ny.alleDikt(inkludertSlettede: false).count == 3)
     }
+
+    @Test("Gjenoppretting av versjon i SwiftData tar vare på gjeldende tekst")
+    func gjenopprettVersjon() throws {
+        let container = try Lagring.minneContainer()
+        let repo = SwiftDataDiktRepository(context: container.mainContext)
+        let t0 = Date(timeIntervalSince1970: 0)
+        let id = try repo.opprettDikt(tekst: "første", kilde: .skrevet, nå: t0)
+        try repo.oppdaterTekst(id: id, tekst: "andre", nå: t0.addingTimeInterval(3600))
+        let første = try #require(try repo.hentDikt(id: id)?.versjoner.first)
+        try repo.gjenopprettVersjon(diktId: id, versjonId: første.id, nå: t0.addingTimeInterval(7200))
+        let d = try #require(try repo.hentDikt(id: id))
+        #expect(d.tekst == "første")
+        #expect(d.versjoner.map(\.tekst) == ["første", "andre"])
+    }
 }

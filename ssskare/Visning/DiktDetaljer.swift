@@ -15,6 +15,7 @@ struct DiktDetaljer: View {
     @State private var tagger: [String] = []
     @State private var nyTagg = ""
     @State private var alleTagger: [String] = []
+    @State private var antallVersjoner = 0
     @FocusState private var skriverTagg: Bool
 
     var body: some View {
@@ -35,6 +36,14 @@ struct DiktDetaljer: View {
                     }
                     .pickerStyle(.segmented)
                     .onChange(of: status) { _, ny in endre { try repo.settStatus(id: diktId, ny) } }
+                }
+
+                Section {
+                    NavigationLink {
+                        Versjonshistorikk(repo: repo, diktId: diktId) { last(); vedEndring() }
+                    } label: {
+                        LabeledContent("Tidligere versjoner", value: "\(antallVersjoner)")
+                    }
                 }
 
                 Section("Tagger") {
@@ -91,6 +100,7 @@ struct DiktDetaljer: View {
         favoritt = d.favoritt
         status = d.status
         tagger = d.tagger
+        antallVersjoner = d.versjoner.count
         alleTagger = (try? repo.alleTagger()) ?? []
     }
 

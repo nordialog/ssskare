@@ -73,3 +73,25 @@ struct OrganiseringTests {
         #expect(b.dikt[0].endret == b.dikt[0].opprettet)
     }
 }
+
+@Suite("Versjonshistorikk")
+@MainActor
+struct VersjonshistorikkTests {
+    @Test func gjenopprettingTarVarePåGjeldendeTekst() throws {
+        let repo = MinneDiktRepository()
+        let t0 = Date(timeIntervalSince1970: 0)
+        let id = try repo.opprettDikt(tekst: "første", kilde: .skrevet, nå: t0)
+        try repo.oppdaterTekst(id: id, tekst: "andre", nå: t0.addingTimeInterval(3600))
+        let første = try #require(try repo.hentDikt(id: id)?.versjoner.first)
+        #expect(første.tekst == "første")
+
+        try repo.gjenopprettVersjon(diktId: id, versjonId: første.id, nå: t0.addingTimeInterval(7200))
+        let d = try #require(try repo.hentDikt(id: id))
+        #expect(d.tekst == "første")
+        #expect(d.versjoner.map(\.tekst) == ["første", "andre"])   // ingenting gikk tapt
+
+        // Å gjenopprette samme tekst igjen gir ingen ny versjon.
+        try repo.gjenopprettVersjon(diktId: id, versjonId: første.id, nå: t0.addingTimeInterval(9000))
+        #expect(try repo.hentDikt(id: id)?.versjoner.count == 2)
+    }
+}

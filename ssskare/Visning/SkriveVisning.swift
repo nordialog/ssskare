@@ -45,7 +45,7 @@ struct SkriveVisning: View {
                         åpne(valgt)
                     }
                 }
-                .sheet(isPresented: $visDetaljer) {
+                .sheet(isPresented: $visDetaljer, onDismiss: lastPåNytt) {
                     if let diktId { DiktDetaljer(repo: repo, diktId: diktId) }
                 }
                 .sheet(item: $innlimt) { innlimt in
@@ -70,6 +70,12 @@ struct SkriveVisning: View {
     private func limInn() {
         guard let tekst = UIPasteboard.general.string, !tekst.isEmpty else { return }
         innlimt = Innlimt(resultat: LimInn.tolk(tekst))
+    }
+
+    /// Etter «Om diktet» (f.eks. gjenopprettet versjon): hent teksten på nytt.
+    private func lastPåNytt() {
+        guard let diktId, let d = try? repo.hentDikt(id: diktId) else { return }
+        if !Tekst.erTegnForTegnLik(d.tekst, tekst) { tekst = d.tekst }
     }
 
     private func nyttArk() {

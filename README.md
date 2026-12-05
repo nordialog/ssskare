@@ -19,6 +19,14 @@ Hele planen ligger i Claude Doc-en «Skipp Skipp Skare – appplan».
 
 Xcode-prosjektet (`ssskare.xcodeproj`, `ssskareApp.swift` og `ContentView.swift`) lager du selv, se under.
 
+## Hva appen kan nå (1.0 + 1.1)
+
+- Åpner på et blankt ark. Alt Linda skriver lagres automatisk.
+- Lim inn med forhåndsvisning (vanlig tekst delt på `§§§`, eller JSON), med markering av mulige duplikater.
+- Liste med søk og filter (favoritter, utkast/ferdig, tagg) og papirkurv med gjenoppretting.
+- «Om diktet»: tittel, favoritt, status, tagger og tidligere versjoner (med gjenoppretting).
+- Samlinger som bøker: et dikt kan ligge i flere, rekkefølge med dra og slipp, eget utseende per samling (skrift, størrelse, linjeavstand, papirformat, papirfarge, marger), enkelt omslag og bla-modus.
+
 ## Kom i gang første gang
 
 ### 1. Lag Xcode-prosjektet

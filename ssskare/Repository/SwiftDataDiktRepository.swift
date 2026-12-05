@@ -52,6 +52,18 @@ final class SwiftDataDiktRepository: DiktRepository {
         // Ingen save() per tastetrykk: SwiftData autolagrer hovedkonteksten.
     }
 
+    func gjenopprettVersjon(diktId: UUID, versjonId: UUID, nå: Date) throws {
+        guard let dikt = try finnDikt(diktId),
+              let versjon = (dikt.versjoner ?? []).first(where: { $0.id == versjonId }),
+              !Tekst.erTegnForTegnLik(dikt.original, versjon.tekst) else { return }
+        let forrige = Versjon(tekst: dikt.original, tidspunkt: dikt.endret)
+        context.insert(forrige)
+        forrige.dikt = dikt
+        dikt.settTekst(versjon.tekst)
+        dikt.endret = nå
+        try context.save()
+    }
+
     func settSlettet(id: UUID, _ slettet: Bool, nå: Date) throws {
         guard let dikt = try finnDikt(id) else { return }
         dikt.slettet = slettet

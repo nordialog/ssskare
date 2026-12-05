@@ -19,6 +19,10 @@ public protocol DiktRepository: AnyObject {
     /// Endrer teksten. Tar vare på forrige tekst som versjon etter `VersjonsRegel`.
     func oppdaterTekst(id: UUID, tekst: String, nå: Date) throws
 
+    /// Gjør en tidligere versjon til gjeldende tekst. Teksten slik den var før
+    /// gjenopprettingen tas alltid vare på som en ny versjon – ingenting går tapt.
+    func gjenopprettVersjon(diktId: UUID, versjonId: UUID, nå: Date) throws
+
     /// Papirkurv (myk sletting) og angring.
     func settSlettet(id: UUID, _ slettet: Bool, nå: Date) throws
 
@@ -110,6 +114,15 @@ public final class MinneDiktRepository: DiktRepository {
         d.tekst = tekst
         d.endret = nå
         dikt[id] = d
+    }
+
+    public func gjenopprettVersjon(diktId: UUID, versjonId: UUID, nå: Date) throws {
+        guard var d = dikt[diktId], let v = d.versjoner.first(where: { $0.id == versjonId }),
+              !Tekst.erTegnForTegnLik(d.tekst, v.tekst) else { return }
+        d.versjoner.append(VersjonData(tekst: d.tekst, tidspunkt: d.endret))
+        d.tekst = v.tekst
+        d.endret = nå
+        dikt[diktId] = d
     }
 
     public func settSlettet(id: UUID, _ slettet: Bool, nå: Date) throws {
