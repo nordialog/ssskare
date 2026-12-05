@@ -1,0 +1,3 @@
+# Tekstfiler med dikt skal aldri få linjeskiftene sine endret av git.
+SsskareKit/Tests/SsskareKitTests/Fixtures/** binary
+*.swift text eol=lf

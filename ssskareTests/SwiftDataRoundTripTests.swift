@@ -1,0 +1,49 @@
+import Foundation
+import Testing
+import SwiftData
+@testable import ssskare
+
+/// Samme round-trip som i SsskareKit, men gjennom ekte SwiftData-lagring:
+/// import → lagre i SwiftData → backup → gjenopprett i ny database → tegn-for-tegn-lik.
+@MainActor
+struct SwiftDataRoundTripTests {
+
+    static let solaSkinner = "Sola skinner\npå taket over gata\n    og katten strekker seg\n        lenger enn dagen\n\ningen sier noe   \n\tbare lyset\nsom legger seg i gresset\n\n§ ikke et skille §\n«sånn» – er det – “bare”…\n"
+
+    @Test("«Sola skinner» overlever SwiftData og backup tegn for tegn")
+    func solaSkinner() throws {
+        let nå = Date(timeIntervalSince1970: 1_796_400_000)
+        let tekster = [Self.solaSkinner, "Cafe\u{301}\r ensom CR\n\n\n  ", "🌅\u{200D}🔥\t«x»"]
+
+        let json = try JSONEncoder().encode(tekster.map { ["tekst": $0, "samling": "Test"] })
+        guard case .dikt(let importert, _) = try JSONImport.les(json) else {
+            Issue.record("forventet vanlig import"); return
+        }
+
+        let container = try Lagring.minneContainer()
+        let repo = SwiftDataDiktRepository(context: container.mainContext)
+        let ider = try repo.lagre(importert, nå: nå)
+        let backupData = try BackupKoder.skriv(try repo.eksporterBackup(nå: nå))
+
+        let nyContainer = try Lagring.minneContainer()
+        let ny = SwiftDataDiktRepository(context: nyContainer.mainContext)
+        try ny.gjenopprett(try BackupKoder.les(backupData))
+
+        for (id, forventet) in zip(ider, tekster) {
+            let d = try #require(try ny.hentDikt(id: id))
+            #expect(Tekst.erTegnForTegnLik(d.tekst, forventet))
+        }
+        #expect(try BackupKoder.skriv(try ny.eksporterBackup(nå: nå)) == backupData)
+    }
+
+    @Test("Versjon lagres når Linda redigerer etter en pause")
+    func versjoner() throws {
+        let container = try Lagring.minneContainer()
+        let repo = SwiftDataDiktRepository(context: container.mainContext)
+        let t0 = Date(timeIntervalSince1970: 0)
+        let id = try repo.opprettDikt(tekst: "sol", kilde: .skrevet, nå: t0)
+        try repo.oppdaterTekst(id: id, tekst: "sola", nå: t0.addingTimeInterval(5))
+        try repo.oppdaterTekst(id: id, tekst: "sola skinner", nå: t0.addingTimeInterval(86_400))
+        #expect(try repo.hentDikt(id: id)?.versjoner.map(\.tekst) == ["sola"])
+    }
+}
