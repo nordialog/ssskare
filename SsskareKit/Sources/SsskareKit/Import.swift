@@ -154,6 +154,19 @@ public enum LimInn {
         case ugyldigJSON(ImportFeil, somTekst: [ImportDikt])
     }
 
+    /// En fil (fra Filer, AirDrop eller Del): JSON eller vanlig tekst, UTF-8.
+    /// BOM i starten fjernes; ellers samme regler som innliming.
+    public static func tolkFil(_ data: Data) -> Resultat {
+        var bytes = Array(data)
+        if bytes.starts(with: [0xEF, 0xBB, 0xBF]) { bytes.removeFirst(3) }
+        let tekst = String(decoding: bytes, as: UTF8.self)
+        let resultat = tolk(tekst)
+        if case .tekst(let dikt) = resultat {
+            return .tekst(dikt.map { var d = $0; d.kilde = .import; return d })
+        }
+        return resultat
+    }
+
     public static func tolk(_ innlimt: String) -> Resultat {
         let somTekst = DiktOppdeler.del(innlimt).map { ImportDikt(tekst: $0, kilde: .limtInn) }
 

@@ -203,6 +203,15 @@ public enum BackupKoder {
         return d
     }
 
+    /// Filnavn som "ssskare-backup-2026-12-05.json".
+    public static func filnavn(_ dato: Date, tidssone: TimeZone = .current) -> String {
+        var kal = Calendar(identifier: .gregorian)
+        kal.timeZone = tidssone
+        let k = kal.dateComponents([.year, .month, .day], from: dato)
+        func to(_ n: Int?) -> String { let v = n ?? 0; return v < 10 ? "0\(v)" : "\(v)" }
+        return "ssskare-backup-\(k.year ?? 0)-\(to(k.month))-\(to(k.day)).json"
+    }
+
     public static func skriv(_ backup: Backup) throws -> Data {
         try koder().encode(backup.sortert())
     }

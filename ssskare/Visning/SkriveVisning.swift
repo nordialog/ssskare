@@ -12,7 +12,7 @@ struct SkriveVisning: View {
     @State private var diktId: UUID?
     @State private var arkNummer = 0          // ny verdi = nytt, blankt skrivefelt
     @State private var visListe = false
-    @State private var innlimt: Innlimt?
+    @State private var innlimt: InnlestResultat?
     @State private var visDetaljer = false
 
     var body: some View {
@@ -48,6 +48,10 @@ struct SkriveVisning: View {
                 .sheet(isPresented: $visDetaljer, onDismiss: lastPåNytt) {
                     if let diktId { DiktDetaljer(repo: repo, diktId: diktId) }
                 }
+                .onOpenURL { url in
+                    // .json eller .txt sendt hit fra Filer, AirDrop eller Del.
+                    if let r = FilImport.les(url) { innlimt = InnlestResultat(resultat: r) }
+                }
                 .sheet(item: $innlimt) { innlimt in
                     LimInnArk(repo: repo, resultat: innlimt.resultat)
                 }
@@ -69,7 +73,7 @@ struct SkriveVisning: View {
 
     private func limInn() {
         guard let tekst = UIPasteboard.general.string, !tekst.isEmpty else { return }
-        innlimt = Innlimt(resultat: LimInn.tolk(tekst))
+        innlimt = InnlestResultat(resultat: LimInn.tolk(tekst))
     }
 
     /// Etter «Om diktet» (f.eks. gjenopprettet versjon): hent teksten på nytt.
@@ -89,11 +93,6 @@ struct SkriveVisning: View {
         tekst = dikt.tekst
         arkNummer += 1
     }
-}
-
-private struct Innlimt: Identifiable {
-    let id = UUID()
-    let resultat: LimInn.Resultat
 }
 
 #Preview {

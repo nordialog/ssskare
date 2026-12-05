@@ -194,3 +194,32 @@ struct DuplikatOgVersjonTests {
         #expect(try repo.alleDikt(inkludertSlettede: true).count == 1)
     }
 }
+
+@Suite("Import fra fil")
+@MainActor
+struct FilImportTests {
+    @Test func jsonFilMedBOM() {
+        let data = Data([0xEF, 0xBB, 0xBF]) + Data(#"[{"tekst": "a\r\nb"}]"#.utf8)
+        guard case .json(.dikt(let d, _)) = LimInn.tolkFil(data) else { Issue.record(); return }
+        #expect(d.map(\.tekst) == ["a\nb"])
+    }
+
+    @Test func tekstfilBlirImport() {
+        guard case .tekst(let d) = LimInn.tolkFil(Data("en\n§§§\nto".utf8)) else { Issue.record(); return }
+        #expect(d.map(\.tekst) == ["en", "to"])
+        #expect(d.allSatisfy { $0.kilde == .import })
+    }
+
+    @Test func backupFilRoundTrip() throws {
+        let repo = MinneDiktRepository()
+        _ = try repo.opprettDikt(tekst: "Sola skinner\n  på taket\n", kilde: .skrevet, nå: .now)
+        let data = try BackupKoder.skriv(try repo.eksporterBackup(nå: .now))
+        guard case .json(.backup(let b)) = LimInn.tolkFil(data) else { Issue.record(); return }
+        #expect(b.dikt.first?.tekst == "Sola skinner\n  på taket\n")
+    }
+
+    @Test func filnavn() {
+        let dato = Date(timeIntervalSince1970: 1_796_400_000) // 2026-12-04 UTC
+        #expect(BackupKoder.filnavn(dato, tidssone: TimeZone(identifier: "UTC")!) == "ssskare-backup-2026-12-04.json")
+    }
+}

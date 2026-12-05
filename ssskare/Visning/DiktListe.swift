@@ -19,6 +19,11 @@ struct DiktListe: View {
     @State private var samlinger: [SamlingData] = []
     @State private var visNySamling = false
     @State private var nyttNavn = ""
+    @State private var visImport = false
+    @State private var importert: InnlestResultat?
+    @State private var backup: BackupDokument?
+    @State private var visEksport = false
+    @State private var eksportFeil: String?
 
     private var synlige: [DiktData] {
         filter.bruk(på: alle.filter { $0.slettet == visPapirkurv && !$0.tekst.isEmpty })
@@ -88,6 +93,19 @@ struct DiktListe: View {
                 SamlingVisning(repo: repo, samlingId: rute.id, velg: velg)
                     .onDisappear(perform: last)
             }
+            .fileImporter(isPresented: $visImport, allowedContentTypes: FilImport.typer) { svar in
+                if case .success(let url) = svar, let r = FilImport.les(url) {
+                    importert = InnlestResultat(resultat: r)
+                }
+            }
+            .sheet(item: $importert, onDismiss: last) { i in
+                LimInnArk(repo: repo, resultat: i.resultat)
+            }
+            .fileExporter(isPresented: $visEksport, document: backup, contentType: .json,
+                          defaultFilename: BackupKoder.filnavn(.now)) { _ in backup = nil }
+            .alert("Kunne ikke lage backup", isPresented: .constant(eksportFeil != nil)) {
+                Button("OK") { eksportFeil = nil }
+            } message: { Text(eksportFeil ?? "") }
             .alert("Ny samling", isPresented: $visNySamling) {
                 TextField("Navn, f.eks. Oppvekst & sånt", text: $nyttNavn)
                 Button("Avbryt", role: .cancel) { nyttNavn = "" }
@@ -219,6 +237,9 @@ struct DiktListe: View {
             }
             Divider()
             Button("Ny samling …", systemImage: "book.closed") { visNySamling = true }
+            Divider()
+            Button("Importer fra Filer …", systemImage: "square.and.arrow.down") { visImport = true }
+            Button("Eksporter alt (backup) …", systemImage: "externaldrive") { lagBackup() }
             Button(visPapirkurv ? "Vis dikt" : "Papirkurv",
                    systemImage: visPapirkurv ? "text.alignleft" : "trash") {
                 visPapirkurv.toggle()
@@ -230,6 +251,15 @@ struct DiktListe: View {
     }
 
     // MARK: Hjelpere
+
+    private func lagBackup() {
+        do {
+            backup = BackupDokument(data: try BackupKoder.skriv(try repo.eksporterBackup(nå: .now)))
+            visEksport = true
+        } catch {
+            eksportFeil = String(describing: error)
+        }
+    }
 
     private func endre(_ handling: () throws -> Void) {
         try? handling()
