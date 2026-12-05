@@ -40,6 +40,11 @@ struct DiktDetaljer: View {
 
                 Section {
                     NavigationLink {
+                        DelSomBilde(repo: repo, diktId: diktId, visLukk: false)
+                    } label: {
+                        Label("Del som bilde", systemImage: "photo")
+                    }
+                    NavigationLink {
                         Versjonshistorikk(repo: repo, diktId: diktId) { last(); vedEndring() }
                     } label: {
                         LabeledContent("Tidligere versjoner", value: "\(antallVersjoner)")

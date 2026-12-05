@@ -16,6 +16,7 @@ struct SamlingVisning: View {
     @State private var visLeggTil = false
     @State private var visBla = false
     @State private var bekreftSletting = false
+    @State private var delBilde: DiktData?
 
     var body: some View {
         List {
@@ -43,6 +44,11 @@ struct SamlingVisning: View {
                 .swipeActions {
                     Button("Fjern", systemImage: "minus.circle") { fjern(d) }
                         .tint(.accentColor)
+                }
+                .contextMenu {
+                    Button("Åpne", systemImage: "square.and.pencil") { velg(d) }
+                    Button("Del som bilde …", systemImage: "photo") { delBilde = d }
+                    Button("Fjern fra samlingen", systemImage: "minus.circle") { fjern(d) }
                 }
             }
             .onMove(perform: flytt)
@@ -86,6 +92,9 @@ struct SamlingVisning: View {
         }
         .sheet(isPresented: $visUtseende, onDismiss: last) {
             SamlingUtseende(repo: repo, samlingId: samlingId)
+        }
+        .sheet(item: $delBilde) { d in
+            NavigationStack { DelSomBilde(repo: repo, diktId: d.id) }
         }
         .fullScreenCover(isPresented: $visBla) {
             if let samling { BlaModus(samling: samling, dikt: dikt, stil: stil) }

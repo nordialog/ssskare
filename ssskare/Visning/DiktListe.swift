@@ -16,6 +16,7 @@ struct DiktListe: View {
     @State private var visPapirkurv = false
     @State private var detaljer: DiktData?
     @State private var leggISamling: DiktData?
+    @State private var delBilde: DiktData?
     @State private var samlinger: [SamlingData] = []
     @State private var visNySamling = false
     @State private var nyttNavn = ""
@@ -85,6 +86,9 @@ struct DiktListe: View {
             }
             .sheet(item: $detaljer) { d in
                 DiktDetaljer(repo: repo, diktId: d.id) { last() }
+            }
+            .sheet(item: $delBilde) { d in
+                NavigationStack { DelSomBilde(repo: repo, diktId: d.id) }
             }
             .sheet(item: $leggISamling, onDismiss: last) { d in
                 VelgSamlinger(repo: repo, diktId: d.id)
@@ -175,6 +179,7 @@ struct DiktListe: View {
                 Button("Åpne", systemImage: "square.and.pencil") { velg(d) }
                 Button("Om diktet …", systemImage: "tag") { detaljer = d }
                 Button("Legg i samling …", systemImage: "book.closed") { leggISamling = d }
+                Button("Del som bilde …", systemImage: "photo") { delBilde = d }
                 Button(d.favoritt ? "Fjern favoritt" : "Favoritt",
                        systemImage: d.favoritt ? "star.slash" : "star") {
                     endre { try repo.settFavoritt(id: d.id, !d.favoritt) }
