@@ -59,13 +59,38 @@ final class SwiftDataDiktRepository: DiktRepository {
         try context.save()
     }
 
+    func settFavoritt(id: UUID, _ favoritt: Bool) throws {
+        try finnDikt(id)?.favoritt = favoritt
+        try context.save()
+    }
+
+    func settStatus(id: UUID, _ status: DiktStatus) throws {
+        try finnDikt(id)?.status = status
+        try context.save()
+    }
+
+    func settTittel(id: UUID, _ tittel: String?) throws {
+        try finnDikt(id)?.tittel = Tittel.rens(tittel)
+        try context.save()
+    }
+
+    func settTagger(id: UUID, _ tagger: [String]) throws {
+        try finnDikt(id)?.tagger = Tagger.rens(tagger)
+        try context.save()
+    }
+
+    func alleTagger() throws -> [String] {
+        let hent = FetchDescriptor<Dikt>(predicate: #Predicate { !$0.slettet })
+        return Tagger.mestBrukte(try context.fetch(hent).map(\.tagger))
+    }
+
     func lagre(_ nye: [ImportDikt], nå: Date) throws -> [UUID] {
         var ider: [UUID] = []
         for ny in nye {
             let dikt = Dikt(original: ny.tekst, opprettet: ny.dato ?? nå, kilde: ny.kilde)
             dikt.tittel = ny.tittel
             dikt.datoUkjent = ny.datoUkjent
-            dikt.tagger = ny.tagger
+            dikt.tagger = Tagger.rens(ny.tagger)
             dikt.endret = nå
             context.insert(dikt)
             for navn in ny.samlinger {
@@ -118,6 +143,7 @@ final class SwiftDataDiktRepository: DiktRepository {
             dikt.kilde = d.kilde
             dikt.slettet = d.slettet
             dikt.slettetDato = d.slettetDato
+            dikt.favoritt = d.favoritt
             for gammel in dikt.versjoner ?? [] { context.delete(gammel) }
             for v in d.versjoner {
                 let versjon = Versjon(id: v.id, tekst: v.tekst, tidspunkt: v.tidspunkt)
@@ -195,7 +221,7 @@ extension Dikt {
     var data: DiktData {
         DiktData(id: id, tittel: tittel, tekst: original, opprettet: opprettet, endret: endret,
                  datoUkjent: datoUkjent, tagger: tagger, status: status, kilde: kilde,
-                 slettet: slettet, slettetDato: slettetDato,
+                 slettet: slettet, slettetDato: slettetDato, favoritt: favoritt,
                  versjoner: (versjoner ?? [])
                     .sorted { $0.tidspunkt < $1.tidspunkt }
                     .map { VersjonData(id: $0.id, tekst: $0.tekst, tidspunkt: $0.tidspunkt) })

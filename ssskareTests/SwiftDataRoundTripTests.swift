@@ -46,4 +46,23 @@ struct SwiftDataRoundTripTests {
         try repo.oppdaterTekst(id: id, tekst: "sola skinner", nå: t0.addingTimeInterval(86_400))
         #expect(try repo.hentDikt(id: id)?.versjoner.map(\.tekst) == ["sola"])
     }
+
+    @Test("Favoritt, status, tittel og tagger lagres og blir med i backup")
+    func organisering() throws {
+        let container = try Lagring.minneContainer()
+        let repo = SwiftDataDiktRepository(context: container.mainContext)
+        let id = try repo.opprettDikt(tekst: "sol", kilde: .skrevet, nå: .now)
+        try repo.settFavoritt(id: id, true)
+        try repo.settStatus(id: id, .ferdig)
+        try repo.settTittel(id: id, " Sola ")
+        try repo.settTagger(id: id, ["#hav", "Hav", "natt"])
+        #expect(try repo.alleTagger() == ["hav", "natt"])
+
+        let backup = try BackupKoder.les(try BackupKoder.skriv(try repo.eksporterBackup(nå: .now)))
+        let nyContainer = try Lagring.minneContainer()
+        let ny = SwiftDataDiktRepository(context: nyContainer.mainContext)
+        try ny.gjenopprett(backup)
+        let d = try #require(try ny.hentDikt(id: id))
+        #expect(d.favoritt && d.status == .ferdig && d.tittel == "Sola" && d.tagger == ["hav", "natt"])
+    }
 }

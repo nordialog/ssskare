@@ -22,6 +22,16 @@ public protocol DiktRepository: AnyObject {
     /// Papirkurv (myk sletting) og angring.
     func settSlettet(id: UUID, _ slettet: Bool, nå: Date) throws
 
+    // Organisering – aldri en del av skrivingen, alltid ett steg inn.
+    func settFavoritt(id: UUID, _ favoritt: Bool) throws
+    func settStatus(id: UUID, _ status: DiktStatus) throws
+    /// Tom tekst fjerner tittelen.
+    func settTittel(id: UUID, _ tittel: String?) throws
+    /// Erstatter taggene (renses med `Tagger.rens`).
+    func settTagger(id: UUID, _ tagger: [String]) throws
+    /// Alle tagger i bruk (ikke i papirkurven), mest brukte først.
+    func alleTagger() throws -> [String]
+
     /// Lagrer godkjente dikt fra innliming eller import. Samlinger opprettes ved behov.
     @discardableResult
     func lagre(_ dikt: [ImportDikt], nå: Date) throws -> [UUID]
@@ -88,11 +98,23 @@ public final class MinneDiktRepository: DiktRepository {
         dikt[id]?.slettetDato = slettet ? nå : nil
     }
 
+    public func settFavoritt(id: UUID, _ favoritt: Bool) throws { dikt[id]?.favoritt = favoritt }
+
+    public func settStatus(id: UUID, _ status: DiktStatus) throws { dikt[id]?.status = status }
+
+    public func settTittel(id: UUID, _ tittel: String?) throws { dikt[id]?.tittel = Tittel.rens(tittel) }
+
+    public func settTagger(id: UUID, _ tagger: [String]) throws { dikt[id]?.tagger = Tagger.rens(tagger) }
+
+    public func alleTagger() throws -> [String] {
+        Tagger.mestBrukte(dikt.values.filter { !$0.slettet }.map(\.tagger))
+    }
+
     public func lagre(_ nye: [ImportDikt], nå: Date) throws -> [UUID] {
         var ider: [UUID] = []
         for ny in nye {
             let d = DiktData(tittel: ny.tittel, tekst: ny.tekst, opprettet: ny.dato ?? nå, endret: nå,
-                             datoUkjent: ny.datoUkjent, tagger: ny.tagger, kilde: ny.kilde)
+                             datoUkjent: ny.datoUkjent, tagger: Tagger.rens(ny.tagger), kilde: ny.kilde)
             dikt[d.id] = d
             ider.append(d.id)
             for navn in ny.samlinger {

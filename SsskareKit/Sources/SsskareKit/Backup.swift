@@ -39,17 +39,42 @@ public struct DiktData: Codable, Equatable, Sendable, Identifiable {
     public var kilde: DiktKilde
     public var slettet: Bool
     public var slettetDato: Date?
+    public var favoritt: Bool
     /// Tidligere versjoner, eldste først.
     public var versjoner: [VersjonData]
 
     public init(id: UUID = UUID(), tittel: String? = nil, tekst: String, opprettet: Date, endret: Date? = nil,
                 datoUkjent: Bool = false, tagger: [String] = [], status: DiktStatus = .utkast,
                 kilde: DiktKilde = .skrevet, slettet: Bool = false, slettetDato: Date? = nil,
-                versjoner: [VersjonData] = []) {
+                favoritt: Bool = false, versjoner: [VersjonData] = []) {
         self.id = id; self.tittel = tittel; self.tekst = tekst; self.opprettet = opprettet
         self.endret = endret ?? opprettet; self.datoUkjent = datoUkjent; self.tagger = tagger
         self.status = status; self.kilde = kilde; self.slettet = slettet; self.slettetDato = slettetDato
-        self.versjoner = versjoner
+        self.favoritt = favoritt; self.versjoner = versjoner
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, tittel, tekst, opprettet, endret, datoUkjent, tagger, status, kilde
+        case slettet, slettetDato, favoritt, versjoner
+    }
+
+    /// Felter som er lagt til etter første versjon av formatet er valgfrie ved
+    /// lesing, så eldre backuper fortsatt kan gjenopprettes.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        tittel = try c.decodeIfPresent(String.self, forKey: .tittel)
+        tekst = try c.decode(String.self, forKey: .tekst)
+        opprettet = try c.decode(Date.self, forKey: .opprettet)
+        endret = try c.decodeIfPresent(Date.self, forKey: .endret) ?? opprettet
+        datoUkjent = try c.decodeIfPresent(Bool.self, forKey: .datoUkjent) ?? false
+        tagger = try c.decodeIfPresent([String].self, forKey: .tagger) ?? []
+        status = try c.decodeIfPresent(DiktStatus.self, forKey: .status) ?? .utkast
+        kilde = try c.decodeIfPresent(DiktKilde.self, forKey: .kilde) ?? .import
+        slettet = try c.decodeIfPresent(Bool.self, forKey: .slettet) ?? false
+        slettetDato = try c.decodeIfPresent(Date.self, forKey: .slettetDato)
+        favoritt = try c.decodeIfPresent(Bool.self, forKey: .favoritt) ?? false
+        versjoner = try c.decodeIfPresent([VersjonData].self, forKey: .versjoner) ?? []
     }
 }
 

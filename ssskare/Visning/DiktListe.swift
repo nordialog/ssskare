@@ -1,28 +1,45 @@
 import SwiftUI
 import SsskareKit
 
-/// Enkel tidslinje, nyeste først. Trykk for å åpne.
-/// Slette: sveip til venstre eller hold inne → «Legg i papirkurv» (myk sletting).
-/// Papirkurven nås fra knappen oppe til høyre; der kan dikt gjenopprettes.
-/// (Biblioteket med samlinger, tagger og søk kommer i 1.1.)
+/// Tidslinje, nyeste først, med søk og filter (favoritter, tagg, status).
+/// - Trykk: åpne diktet.
+/// - Sveip mot høyre: favoritt. Sveip mot venstre: papirkurv.
+/// - Hold inne: meny med «Om diktet…» (tittel, tagger, status), favoritt og papirkurv.
+/// Papirkurven og filtrene ligger i menyen oppe til høyre.
 struct DiktListe: View {
     let repo: any DiktRepository
     let velg: (DiktData) -> Void
 
-    @State private var dikt: [DiktData] = []
+    @State private var alle: [DiktData] = []
+    @State private var filter = DiktFilter()
+    @State private var alleTagger: [String] = []
     @State private var visPapirkurv = false
+    @State private var detaljer: DiktData?
+
+    private var synlige: [DiktData] {
+        filter.bruk(på: alle.filter { $0.slettet == visPapirkurv && !$0.tekst.isEmpty })
+    }
 
     var body: some View {
         NavigationStack {
             List {
-                ForEach(dikt) { d in
+                if harValgtFilter && !visPapirkurv {
+                    aktivtFilter
+                }
+                ForEach(synlige) { d in
                     rad(d)
                 }
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(Color("Papir"))
+            .searchable(text: $filter.søk, prompt: "Søk i dikt og tagger")
             .overlay {
-                if dikt.isEmpty {
+                if synlige.isEmpty {
                     if visPapirkurv {
                         ContentUnavailableView("Papirkurven er tom", systemImage: "trash")
+                    } else if filter.erAktivt {
+                        ContentUnavailableView.search(text: filter.søk)
                     } else {
                         ContentUnavailableView("Ingen dikt ennå", systemImage: "text.alignleft")
                     }
@@ -31,56 +48,154 @@ struct DiktListe: View {
             .navigationTitle(visPapirkurv ? "Papirkurv" : "Dikt")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(visPapirkurv ? "Vis dikt" : "Papirkurv",
-                           systemImage: visPapirkurv ? "text.alignleft" : "trash") {
-                        visPapirkurv.toggle()
-                        last()
-                    }
-                }
+                ToolbarItem(placement: .topBarTrailing) { visMeny }
+            }
+            .sheet(item: $detaljer) { d in
+                DiktDetaljer(repo: repo, diktId: d.id) { last() }
             }
         }
         .onAppear(perform: last)
     }
 
+    // MARK: Rader
+
     private func rad(_ d: DiktData) -> some View {
         Button { if !visPapirkurv { velg(d) } } label: {
             VStack(alignment: .leading, spacing: 4) {
-                Text(d.tittel ?? førsteLinje(d.tekst))
-                    .font(Typografi.diktListe)
-                    .lineLimit(1)
-                Text(d.opprettet, format: .dateTime.day().month().year())
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(d.tittel ?? førsteLinje(d.tekst))
+                        .font(Typografi.diktListe)
+                        .lineLimit(1)
+                    if d.favoritt {
+                        Image(systemName: "star.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.tint)
+                            .accessibilityLabel("Favoritt")
+                    }
+                }
+                Text(undertekst(d))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
             }
         }
         .tint(.primary)
-        .swipeActions {
+        .listRowBackground(Color.clear)
+        .swipeActions(edge: .leading) {
+            if !visPapirkurv {
+                Button(d.favoritt ? "Fjern favoritt" : "Favoritt",
+                       systemImage: d.favoritt ? "star.slash" : "star") {
+                    endre { try repo.settFavoritt(id: d.id, !d.favoritt) }
+                }
+                .tint(.accentColor)
+            }
+        }
+        .swipeActions(edge: .trailing) {
             if visPapirkurv {
-                Button("Gjenopprett", systemImage: "arrow.uturn.backward") { settSlettet(d, false) }
-                    .tint(.accentColor)
+                Button("Gjenopprett", systemImage: "arrow.uturn.backward") {
+                    endre { try repo.settSlettet(id: d.id, false, nå: .now) }
+                }
+                .tint(.accentColor)
             } else {
-                Button("Papirkurv", systemImage: "trash", role: .destructive) { settSlettet(d, true) }
+                Button("Papirkurv", systemImage: "trash", role: .destructive) {
+                    endre { try repo.settSlettet(id: d.id, true, nå: .now) }
+                }
             }
         }
         .contextMenu {
             if visPapirkurv {
-                Button("Gjenopprett", systemImage: "arrow.uturn.backward") { settSlettet(d, false) }
+                Button("Gjenopprett", systemImage: "arrow.uturn.backward") {
+                    endre { try repo.settSlettet(id: d.id, false, nå: .now) }
+                }
             } else {
                 Button("Åpne", systemImage: "square.and.pencil") { velg(d) }
-                Button("Legg i papirkurv", systemImage: "trash", role: .destructive) { settSlettet(d, true) }
+                Button("Om diktet …", systemImage: "tag") { detaljer = d }
+                Button(d.favoritt ? "Fjern favoritt" : "Favoritt",
+                       systemImage: d.favoritt ? "star.slash" : "star") {
+                    endre { try repo.settFavoritt(id: d.id, !d.favoritt) }
+                }
+                Button(d.status == .ferdig ? "Merk som utkast" : "Merk som ferdig",
+                       systemImage: d.status == .ferdig ? "pencil" : "checkmark") {
+                    endre { try repo.settStatus(id: d.id, d.status == .ferdig ? .utkast : .ferdig) }
+                }
+                Divider()
+                Button("Legg i papirkurv", systemImage: "trash", role: .destructive) {
+                    endre { try repo.settSlettet(id: d.id, true, nå: .now) }
+                }
             }
         }
     }
 
-    private func settSlettet(_ d: DiktData, _ slettet: Bool) {
-        try? repo.settSlettet(id: d.id, slettet, nå: .now)
+    private var aktivtFilter: some View {
+        HStack {
+            Text(filterBeskrivelse)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            Spacer()
+            Button("Vis alle") { filter = DiktFilter(søk: filter.søk) }
+                .font(.footnote)
+                .buttonStyle(.borderless)
+        }
+        .listRowBackground(Color.clear)
+    }
+
+    private var harValgtFilter: Bool {
+        filter.bareFavoritter || filter.tagg != nil || filter.status != nil
+    }
+
+    private var filterBeskrivelse: String {
+        var deler: [String] = []
+        if filter.bareFavoritter { deler.append("Favoritter") }
+        if let t = filter.tagg { deler.append("#\(t)") }
+        if let s = filter.status { deler.append(s == .ferdig ? "Ferdige" : "Utkast") }
+        return deler.joined(separator: " · ")
+    }
+
+    // MARK: Meny
+
+    private var visMeny: some View {
+        Menu {
+            Toggle(isOn: $filter.bareFavoritter) { Label("Bare favoritter", systemImage: "star") }
+            Picker(selection: $filter.status) {
+                Text("Alle").tag(DiktStatus?.none)
+                Text("Utkast").tag(DiktStatus?.some(.utkast))
+                Text("Ferdige").tag(DiktStatus?.some(.ferdig))
+            } label: { Label("Status", systemImage: "checkmark.circle") }
+            .pickerStyle(.menu)
+            if !alleTagger.isEmpty {
+                Picker(selection: $filter.tagg) {
+                    Text("Alle tagger").tag(String?.none)
+                    ForEach(alleTagger, id: \.self) { Text($0).tag(String?.some($0)) }
+                } label: { Label("Tagg", systemImage: "tag") }
+                .pickerStyle(.menu)
+            }
+            Divider()
+            Button(visPapirkurv ? "Vis dikt" : "Papirkurv",
+                   systemImage: visPapirkurv ? "text.alignleft" : "trash") {
+                visPapirkurv.toggle()
+            }
+        } label: {
+            Label("Vis", systemImage: harValgtFilter
+                  ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+        }
+    }
+
+    // MARK: Hjelpere
+
+    private func endre(_ handling: () throws -> Void) {
+        try? handling()
         withAnimation { last() }
     }
 
     private func last() {
-        let alle = (try? repo.alleDikt(inkludertSlettede: true)) ?? []
-        dikt = alle.filter { $0.slettet == visPapirkurv && !$0.tekst.isEmpty }
+        alle = (try? repo.alleDikt(inkludertSlettede: true)) ?? []
+        alleTagger = (try? repo.alleTagger()) ?? []
+    }
+
+    private func undertekst(_ d: DiktData) -> String {
+        let dato = d.datoUkjent ? "Ukjent dato" : d.opprettet.formatted(.dateTime.day().month().year())
+        return ([dato] + d.tagger).joined(separator: " · ")
     }
 
     private func førsteLinje(_ tekst: String) -> String {

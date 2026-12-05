@@ -13,6 +13,7 @@ struct SkriveVisning: View {
     @State private var arkNummer = 0          // ny verdi = nytt, blankt skrivefelt
     @State private var visListe = false
     @State private var innlimt: Innlimt?
+    @State private var visDetaljer = false
 
     var body: some View {
         NavigationStack {
@@ -31,6 +32,8 @@ struct SkriveVisning: View {
                         // PasteButton stakk seg for mye ut. iOS spør om lov første
                         // gang; velg «Tillat» under Innstillinger → Apper → ssskare
                         // → «Lim inn fra andre apper» for å slippe spørsmålet.
+                        Button("Om diktet", systemImage: "tag") { visDetaljer = true }
+                            .disabled(diktId == nil)
                         Button("Lim inn", systemImage: "doc.on.clipboard") { limInn() }
                         Button("Nytt ark", systemImage: "square.and.pencil") { nyttArk() }
                             .disabled(tekst.isEmpty && diktId == nil)
@@ -41,6 +44,9 @@ struct SkriveVisning: View {
                         visListe = false
                         åpne(valgt)
                     }
+                }
+                .sheet(isPresented: $visDetaljer) {
+                    if let diktId { DiktDetaljer(repo: repo, diktId: diktId) }
                 }
                 .sheet(item: $innlimt) { innlimt in
                     LimInnArk(repo: repo, resultat: innlimt.resultat)

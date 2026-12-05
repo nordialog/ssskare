@@ -29,6 +29,7 @@ final class Dikt {
     /// Myk sletting (papirkurv).
     var slettet: Bool = false
     var slettetDato: Date?
+    var favoritt: Bool = false
 
     @Relationship(deleteRule: .cascade, inverse: \Versjon.dikt)
     var versjoner: [Versjon]? = []
