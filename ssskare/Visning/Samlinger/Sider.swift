@@ -37,6 +37,7 @@ struct DiktSide: View {
     let dikt: DiktData
     let stil: StilData
     var skala: CGFloat = 1
+    var visTittel = true
 
     var body: some View {
         let papir = stil.bakgrunnsfarge ?? Stilvalg.papirfarger[0].id
@@ -46,7 +47,7 @@ struct DiktSide: View {
         ZStack(alignment: ramme) {
             Color(hex: papir) ?? Color("Papir")
             VStack(alignment: horisontal, spacing: 18 * skala) {
-                if let tittel = dikt.tittel {
+                if visTittel, let tittel = dikt.tittel {
                     Text(tittel)
                         .font(Typografi.font(stil.font, størrelse: CGFloat(stil.storrelse ?? 19) * 0.8 * skala))
                         .tracking(2 * skala)

@@ -2,7 +2,6 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 import SsskareKit
-import UniformTypeIdentifiers
 
 /// Tidslinje, nyeste først, med søk og filter (favoritter, tagg, status).
 /// - Trykk: åpne diktet.

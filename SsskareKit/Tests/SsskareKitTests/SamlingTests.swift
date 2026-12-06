@@ -62,3 +62,12 @@ struct SamlingTests {
         #expect(Stilvalg.rgb("nei") == nil)
     }
 }
+
+@Suite("Bildeformater")
+struct BildeformatTests {
+    @Test func forholdForBildeformater() {
+        #expect(Stilvalg.forhold("4:5") * 1080 == 1350)
+        #expect(Stilvalg.forhold("kvadrat") * 1080 == 1080)
+        #expect(Stilvalg.forhold("9:16") * 1080 == 1920)
+    }
+}

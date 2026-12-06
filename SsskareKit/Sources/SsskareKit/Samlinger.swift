@@ -54,6 +54,13 @@ public enum Stilvalg {
         .init(id: "4:5", navn: "4:5 (Instagram)")
     ]
 
+    /// Formater for bildedeling (1080 px brede).
+    public static let bildeformater: [Valg] = [
+        .init(id: "4:5", navn: "4:5 – innlegg"),
+        .init(id: "kvadrat", navn: "1:1 – kvadrat"),
+        .init(id: "9:16", navn: "9:16 – story")
+    ]
+
     /// Papirfarger (hex). Tekstfargen velges automatisk ut fra papiret.
     public static let papirfarger: [Valg] = [
         .init(id: "#F6F5F1", navn: "Papirhvit"),
@@ -81,6 +88,7 @@ public enum Stilvalg {
         switch papirformat {
         case "kvadrat": 1
         case "4:5": 5.0 / 4.0
+        case "9:16": 16.0 / 9.0
         default: 210.0 / 148.0 // A5
         }
     }
